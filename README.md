@@ -1,5 +1,5 @@
 <<<<<<< HEAD
-# PharmaPredict (UI)
+# PharmaPredict full project
 
 Quick steps to run the UI locally using Vite.
 
