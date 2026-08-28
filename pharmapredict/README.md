@@ -1,4 +1,4 @@
-# PharmaPredict – Pharmacy Inventory Management System.
+# PharmaPredict – Pharmacy Inventory Management System
 
 A professional, fully responsive pharmacy inventory management web application built with React.js + Node.js + Express + MongoDB.
 
