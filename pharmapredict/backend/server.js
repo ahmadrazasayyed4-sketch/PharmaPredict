@@ -13,15 +13,27 @@ connectDB()
 // Middleware
 app.use(helmet())
 app.use(cors({
-  origin: [
-    'http://localhost:3000',
-    'http://localhost:3001',
-    'http://localhost:3002',
-    'http://localhost:3003',
-    'http://localhost:5173',
-    'http://localhost:5174',
-    process.env.CLIENT_URL,
-  ].filter(Boolean),
+  origin: (origin, callback) => {
+    const allowed = [
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://localhost:3002',
+      'http://localhost:3003',
+      'http://localhost:5173',
+      'http://localhost:5174',
+      process.env.CLIENT_URL,
+    ].filter(Boolean)
+
+    // Allow requests with no origin (mobile apps, curl, Postman)
+    if (!origin) return callback(null, true)
+
+    // Allow any onrender.com subdomain automatically
+    if (origin.endsWith('.onrender.com') || allowed.includes(origin)) {
+      return callback(null, true)
+    }
+
+    callback(new Error(`CORS blocked: ${origin}`))
+  },
   credentials: true
 }))
 app.use(express.json({ limit: '10mb' }))
