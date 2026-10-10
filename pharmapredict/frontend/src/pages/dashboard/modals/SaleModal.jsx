@@ -15,7 +15,11 @@ export default function SaleModal({ onClose, onSaved }) {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    medicineService.getAll({ limit: 500 }).then(res => setMedicines(res.data.medicines || res.data)).catch(() => {})
+    medicineService.getAll({ limit: 500 }).then(res => {
+      const meds = res.data.medicines || res.data || []
+      // Filter out any medicines with no name as a safety measure
+      setMedicines(meds.filter(m => m.name || m.genericName))
+    }).catch(() => {})
   }, [])
 
   const selectMedicine = (idx, medId) => {
@@ -117,7 +121,11 @@ export default function SaleModal({ onClose, onSaved }) {
                   {idx === 0 && <label className="form-label">Medicine</label>}
                   <select className="form-control" value={item.medicine} onChange={e => selectMedicine(idx, e.target.value)}>
                     <option value="">Select medicine</option>
-                    {medicines.map(m => <option key={m._id} value={m._id}>{m.name} (Qty: {m.quantity})</option>)}
+                    {medicines.map(m => (
+                      <option key={m._id} value={m._id}>
+                        {m.name || m.genericName || 'Unknown Medicine'} — {m.category} (Stock: {m.quantity})
+                      </option>
+                    ))}
                   </select>
                   {item.isExpired && <span className="form-error">Expired — cannot sell</span>}
                 </div>
