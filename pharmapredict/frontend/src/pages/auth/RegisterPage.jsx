@@ -29,7 +29,7 @@ export default function RegisterPage() {
     else if (!/\S+@\S+\.\S+/.test(form.email)) err.email = 'Invalid email address'
     if (!form.phone.trim()) err.phone = 'Phone is required'
     if (!form.password) err.password = 'Password is required'
-    else if (form.password.length < 6) err.password = 'Password must be at least 6 characters'
+    else if (form.password.length < 8) err.password = 'Password must be at least 8 characters'
     if (form.password !== form.confirmPassword) err.confirmPassword = 'Passwords do not match'
     return err
   }
@@ -118,7 +118,7 @@ export default function RegisterPage() {
               <div className="form-group">
                 <label className="form-label" htmlFor="password">Password <span className="required">*</span></label>
                 <div className="input-group has-right">
-                  <input id="password" name="password" type={showPass ? 'text' : 'password'} className={`form-control ${errors.password ? 'is-invalid' : ''}`} placeholder="Min 6 characters" value={form.password} onChange={handleChange} required />
+                  <input id="password" name="password" type={showPass ? 'text' : 'password'} className={`form-control ${errors.password ? 'is-invalid' : ''}`} placeholder="Min 8 characters" value={form.password} onChange={handleChange} required />
                   <button type="button" className="input-icon-right" onClick={() => setShowPass(v => !v)}>{showPass ? <EyeOff size={16} /> : <Eye size={16} />}</button>
                 </div>
                 {errors.password && <span className="form-error">{errors.password}</span>}
