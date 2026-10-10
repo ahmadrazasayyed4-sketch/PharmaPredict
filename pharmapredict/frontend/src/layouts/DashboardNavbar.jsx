@@ -68,7 +68,7 @@ export default function DashboardNavbar({ onMenuToggle, alertCount = 0 }) {
             onClick={() => setDropdownOpen(o => !o)}
           >
             <div className="navbar-avatar">{initials}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
+            <div className="navbar-user-name-block" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
               <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                 {user?.name || 'User'}
               </span>

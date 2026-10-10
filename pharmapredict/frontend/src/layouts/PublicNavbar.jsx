@@ -12,25 +12,21 @@ export default function PublicNavbar() {
     <nav className="public-navbar">
       <Link to="/" className="navbar-brand" onClick={() => setMenuOpen(false)}>
         <div className="brand-icon"><Activity size={18} /></div>
-        PharmaPredict
+        <span>PharmaPredict</span>
       </Link>
 
-      <div className={`nav-links ${menuOpen ? 'mobile-visible' : ''}`} style={menuOpen ? {
-        display: 'flex', flexDirection: 'column', position: 'absolute',
-        top: 'var(--navbar-height)', left: 0, right: 0,
-        background: 'var(--bg-card)', borderBottom: '1px solid var(--border-color)',
-        padding: 'var(--space-4)', boxShadow: 'var(--shadow-md)', zIndex: 'var(--z-dropdown)'
-      } : {}}>
-        <NavLink to="/" end onClick={() => setMenuOpen(false)}>Home</NavLink>
-        <NavLink to="/about" onClick={() => setMenuOpen(false)}>About</NavLink>
-        <NavLink to="/features" onClick={() => setMenuOpen(false)}>Features</NavLink>
-        <NavLink to="/contact" onClick={() => setMenuOpen(false)}>Contact</NavLink>
+      {/* Desktop nav links — hidden on mobile via CSS */}
+      <div className="nav-links desktop-nav">
+        <NavLink to="/" end>Home</NavLink>
+        <NavLink to="/about">About</NavLink>
+        <NavLink to="/features">Features</NavLink>
+        <NavLink to="/contact">Contact</NavLink>
       </div>
 
       <div style={{ flex: 1 }} />
 
       <div className="navbar-actions">
-        <ThemeToggle showLabel />
+        <ThemeToggle showLabel className="theme-btn-visible" />
         {user ? (
           <Link to="/dashboard" className="btn btn-primary btn-sm">Dashboard</Link>
         ) : (
@@ -43,11 +39,27 @@ export default function PublicNavbar() {
           className="navbar-hamburger"
           onClick={() => setMenuOpen(o => !o)}
           aria-label="Toggle menu"
-          style={{ display: 'flex' }}
+          aria-expanded={menuOpen}
         >
           {menuOpen ? <X size={18} /> : <Menu size={18} />}
         </button>
       </div>
+
+      {/* Mobile dropdown menu */}
+      {menuOpen && (
+        <div className="mobile-nav-menu">
+          <NavLink to="/" end onClick={() => setMenuOpen(false)}>Home</NavLink>
+          <NavLink to="/about" onClick={() => setMenuOpen(false)}>About</NavLink>
+          <NavLink to="/features" onClick={() => setMenuOpen(false)}>Features</NavLink>
+          <NavLink to="/contact" onClick={() => setMenuOpen(false)}>Contact</NavLink>
+          {!user && (
+            <div className="mobile-nav-auth">
+              <Link to="/login" className="btn btn-secondary btn-sm w-full" onClick={() => setMenuOpen(false)}>Sign In</Link>
+              <Link to="/register" className="btn btn-primary btn-sm w-full" onClick={() => setMenuOpen(false)}>Get Started</Link>
+            </div>
+          )}
+        </div>
+      )}
     </nav>
   )
 }

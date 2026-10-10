@@ -256,6 +256,20 @@
   .navbar-links { display: none; }
   .public-navbar .nav-links { display: none; }
 
+  /* Hide search bar on mobile dashboard navbar */
+  .navbar .search-input-wrapper {
+    display: none;
+  }
+
+  /* Hide user name/role block on mobile to save space */
+  .navbar-user-name-block {
+    display: none;
+  }
+
+  /* Tighter navbar padding */
+  .navbar { padding: 0 var(--space-3); gap: var(--space-2); }
+  .public-navbar { padding: 0 var(--space-4); }
+
   .mobile-nav-open .public-navbar .nav-links {
     display: flex;
     flex-direction: column;
@@ -267,5 +281,79 @@
     border-bottom: 1px solid var(--border-color);
     padding: var(--space-4);
     box-shadow: var(--shadow-md);
+  }
+}
+
+/* ── Mobile nav menu (public) ─────────────────────────────── */
+.desktop-nav {
+  display: flex;
+}
+
+.mobile-nav-menu {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .desktop-nav {
+    display: none;
+  }
+
+  .mobile-nav-menu {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: var(--navbar-height);
+    left: 0;
+    right: 0;
+    background-color: var(--bg-card);
+    border-bottom: 1px solid var(--border-color);
+    padding: var(--space-3) var(--space-4);
+    box-shadow: var(--shadow-md);
+    z-index: var(--z-dropdown);
+    gap: var(--space-1);
+  }
+
+  .mobile-nav-menu a {
+    display: block;
+    padding: 10px var(--space-3);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-medium);
+    color: var(--text-secondary);
+    border-radius: var(--border-radius);
+    text-decoration: none;
+    transition: all var(--transition);
+  }
+
+  .mobile-nav-menu a:hover,
+  .mobile-nav-menu a.active {
+    background-color: var(--color-primary-50);
+    color: var(--color-primary);
+  }
+
+  .mobile-nav-auth {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-color);
+  }
+
+  /* Hide Sign In / Get Started buttons from navbar-actions on mobile
+     since they appear in the mobile menu instead */
+  .public-navbar .navbar-actions .btn-secondary,
+  .public-navbar .navbar-actions .btn-primary {
+    display: none;
+  }
+
+  /* Keep ThemeToggle label hidden on small screens */
+  .theme-toggle-label {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .mobile-nav-menu {
+    padding: var(--space-2) var(--space-3);
   }
 }
