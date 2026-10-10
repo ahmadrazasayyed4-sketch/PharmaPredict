@@ -49,6 +49,7 @@ app.use('/api/inventory', require('./routes/inventory'))
 app.use('/api/alerts', require('./routes/alerts'))
 app.use('/api/dashboard', require('./routes/dashboard'))
 app.use('/api/reports', require('./routes/reports'))
+app.use('/api/forecast', require('./routes/forecast'))
 
 // Health check
 app.get('/api/health', (req, res) => res.json({ status: 'ok', message: 'PharmaPredict API running' }))

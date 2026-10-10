@@ -26,6 +26,7 @@ import PurchasesPage from './pages/dashboard/PurchasesPage'
 import AlertsPage from './pages/dashboard/AlertsPage'
 import ReportsPage from './pages/dashboard/ReportsPage'
 import SettingsPage from './pages/dashboard/SettingsPage'
+import ForecastPage from './pages/dashboard/ForecastPage'
 
 export default function App() {
   return (
@@ -54,6 +55,7 @@ export default function App() {
                 <Route path="purchases" element={<PurchasesPage />} />
                 <Route path="alerts" element={<AlertsPage />} />
                 <Route path="reports" element={<ReportsPage />} />
+                <Route path="forecast" element={<ForecastPage />} />
                 <Route path="settings" element={<SettingsPage />} />
               </Route>
 

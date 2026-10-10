@@ -88,3 +88,9 @@ export const reportService = {
   getSuppliers: (params) => api.get('/reports/suppliers', { params }),
   getLowStock: (params) => api.get('/reports/low-stock', { params }),
 }
+
+export const forecastService = {
+  getMedicines: () => api.get('/forecast/medicines'),
+  predict: (medicineId, periods = 30) => api.get(`/forecast/predict/${medicineId}`, { params: { periods } }),
+  health: () => api.get('/forecast/health'),
+}

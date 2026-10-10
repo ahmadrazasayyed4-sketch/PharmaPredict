@@ -2,7 +2,7 @@ import React from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, Pill, Package, Truck, ShoppingCart,
-  ShoppingBag, Bell, FileText, Settings, ChevronLeft, ChevronRight
+  ShoppingBag, Bell, FileText, Settings, ChevronLeft, ChevronRight, TrendingUp
 } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { to: '/dashboard/purchases', label: 'Purchases', icon: ShoppingBag },
   { to: '/dashboard/alerts', label: 'Alerts', icon: Bell, badge: true },
   { to: '/dashboard/reports', label: 'Reports', icon: FileText },
+  { to: '/dashboard/forecast', label: 'AI Forecast', icon: TrendingUp },
   { to: '/dashboard/settings', label: 'Settings', icon: Settings },
 ]
 
