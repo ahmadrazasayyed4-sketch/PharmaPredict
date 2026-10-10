@@ -129,16 +129,16 @@ def predict(medicine_id):
                 'insufficient': True,
                 'message': f'No sales records found for {medicine_name}. Record some sales first.',
                 'dataPoints': 0,
-                'required': 10
+                'required': 3
             }), 200
 
-        if len(rows) < 10:
+        if len(rows) < 3:
             return jsonify({
                 'medicine': { 'id': medicine_id, 'name': medicine_name },
                 'insufficient': True,
-                'message': f'Only {len(rows)} day(s) of sales data found for {medicine_name}. Need at least 10 days to generate a reliable forecast.',
+                'message': f'Only {len(rows)} day(s) of sales data found for {medicine_name}. Need at least 3 days to generate a forecast.',
                 'dataPoints': len(rows),
-                'required': 10,
+                'required': 3,
                 'existing': [{'date': r['_id'], 'quantity': r['total_qty']} for r in rows]
             }), 200
 
@@ -155,7 +155,7 @@ def predict(medicine_id):
         # Train Prophet
         model = Prophet(
             daily_seasonality=False,
-            weekly_seasonality=True,
+            weekly_seasonality=(len(df) >= 14),
             yearly_seasonality=(len(df) >= 180),
             changepoint_prior_scale=0.05,
             interval_width=0.80,

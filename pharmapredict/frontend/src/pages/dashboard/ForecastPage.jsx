@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import {
   TrendingUp, TrendingDown, Minus, ChevronDown,
-  AlertTriangle, RefreshCw, Info, BarChart2
+  AlertTriangle, RefreshCw, BarChart2
 } from 'lucide-react'
 import {
   Chart as ChartJS, CategoryScale, LinearScale, PointElement,
@@ -328,11 +328,7 @@ export default function ForecastPage() {
             </select>
           </div>
 
-          {/* Info hint */}
-          <div style={{ flex: '1 1 200px', display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)', fontSize: 'var(--font-size-xs)', marginTop: 20 }}>
-            <Info size={14} style={{ flexShrink: 0 }} />
-            Powered by Facebook Prophet. Requires ≥ 10 days of actual sales data per medicine.
-          </div>
+
         </div>
       </div>
 
