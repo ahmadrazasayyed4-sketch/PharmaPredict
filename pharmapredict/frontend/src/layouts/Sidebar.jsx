@@ -18,7 +18,7 @@ const NAV_ITEMS = [
   { to: '/dashboard/settings', label: 'Settings', icon: Settings },
 ]
 
-export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose, alertCount = 0 }) {
+export default function Sidebar({ collapsed, hidden, onToggle, mobileOpen, onMobileClose, alertCount = 0 }) {
   const location = useLocation()
 
   return (
@@ -26,7 +26,7 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose
       {mobileOpen && (
         <div className="sidebar-overlay" onClick={onMobileClose} />
       )}
-      <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+      <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''} ${hidden ? 'fully-hidden' : ''}`}>
         <nav className="sidebar-nav">
           <div className="sidebar-section">
             <div className="sidebar-section-label">Navigation</div>

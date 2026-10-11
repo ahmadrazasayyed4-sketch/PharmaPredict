@@ -207,3 +207,8 @@
 @media (max-width: 480px) {
   .stats-grid { grid-template-columns: 1fr; }
 }
+
+/* Sidebar fully hidden — main content takes full width */
+.dashboard-main.sidebar-hidden {
+  margin-left: 0 !important;
+}

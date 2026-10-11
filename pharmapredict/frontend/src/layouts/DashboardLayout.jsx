@@ -6,6 +6,7 @@ import { alertService } from '../services/api'
 
 export default function DashboardLayout() {
   const [collapsed, setCollapsed] = useState(false)
+  const [hidden, setHidden] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [alertCount, setAlertCount] = useState(0)
 
@@ -15,14 +16,13 @@ export default function DashboardLayout() {
       .catch(() => {})
   }, [])
 
-  // On mobile: toggle the slide-in drawer
-  // On desktop: toggle collapsed/expanded
+  // Hamburger: fully hide/show on desktop, drawer on mobile
   const handleMenuToggle = () => {
     const isMobile = window.innerWidth <= 768
     if (isMobile) {
       setMobileOpen(o => !o)
     } else {
-      setCollapsed(c => !c)
+      setHidden(h => !h)
     }
   }
 
@@ -34,12 +34,13 @@ export default function DashboardLayout() {
       />
       <Sidebar
         collapsed={collapsed}
+        hidden={hidden}
         onToggle={() => setCollapsed(c => !c)}
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
         alertCount={alertCount}
       />
-      <main className={`dashboard-main ${collapsed ? 'sidebar-collapsed' : ''}`}>
+      <main className={`dashboard-main ${collapsed ? 'sidebar-collapsed' : ''} ${hidden ? 'sidebar-hidden' : ''}`}>
         <Outlet />
       </main>
     </div>

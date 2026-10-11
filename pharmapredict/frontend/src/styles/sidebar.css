@@ -179,6 +179,12 @@
   z-index: calc(var(--z-sidebar) - 1);
 }
 
+/* Fully hidden — triggered by hamburger on desktop */
+.sidebar.fully-hidden {
+  transform: translateX(-100%);
+  width: var(--sidebar-width) !important;
+}
+
 @media (max-width: 768px) {
   .sidebar {
     transform: translateX(-100%);
