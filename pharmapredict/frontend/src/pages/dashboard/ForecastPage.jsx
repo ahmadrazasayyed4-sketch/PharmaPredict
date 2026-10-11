@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
-  TrendingUp, TrendingDown, Minus, ChevronDown,
+  TrendingUp, TrendingDown, Minus,
   AlertTriangle, RefreshCw, BarChart2
 } from 'lucide-react'
 import {
@@ -16,7 +16,7 @@ import LoadingSpinner from '../../components/LoadingSpinner'
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler)
 
 const PERIODS = [
-  { label: '7 Days', value: 7 },
+  { label: '7 Days',  value: 7  },
   { label: '14 Days', value: 14 },
   { label: '30 Days', value: 30 },
   { label: '60 Days', value: 60 },
@@ -24,27 +24,28 @@ const PERIODS = [
 ]
 
 export default function ForecastPage() {
-  const toast = useToast()
-  const { theme } = useTheme()
-  const isDark = theme === 'dark'
+  const toast            = useToast()
+  const { theme }        = useTheme()
+  const isDark           = theme === 'dark'
+  const fetchedRef       = useRef(false)   // prevent double-fetch in StrictMode
 
-  const [medicines, setMedicines] = useState([])
-  const [medicinesLoading, setMedicinesLoading] = useState(true)
-  const [serviceOffline, setServiceOffline] = useState(false)
-
-  const [selectedId, setSelectedId] = useState('')
-  const [selectedName, setSelectedName] = useState('')
-  const [periods, setPeriods] = useState(30)
-
-  const [forecast, setForecast] = useState(null)
+  const [medicines,       setMedicines]       = useState([])
+  const [medicinesLoading,setMedicinesLoading]= useState(true)
+  const [serviceOffline,  setServiceOffline]  = useState(false)
+  const [selectedId,      setSelectedId]      = useState('')
+  const [selectedName,    setSelectedName]    = useState('')
+  const [periods,         setPeriods]         = useState(30)
+  const [forecast,        setForecast]        = useState(null)
   const [forecastLoading, setForecastLoading] = useState(false)
 
   const textColor = isDark ? '#94a3b8' : '#6b7280'
   const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'
 
-  // Load medicine list on mount
+  // ── Load medicine list once ──────────────────────────────────────────────
   useEffect(() => {
-    setMedicinesLoading(true)
+    if (fetchedRef.current) return
+    fetchedRef.current = true
+
     forecastService.getMedicines()
       .then(res => {
         setMedicines(res.data.medicines || [])
@@ -54,13 +55,13 @@ export default function ForecastPage() {
         if (err.response?.data?.offline) {
           setServiceOffline(true)
         } else {
-          toast.error('Could not load medicines for forecast')
+          setServiceOffline(true)
         }
       })
       .finally(() => setMedicinesLoading(false))
   }, [])
 
-  // Run forecast when medicine or period changes
+  // ── Run forecast ─────────────────────────────────────────────────────────
   const runForecast = async (medId, medName, p) => {
     if (!medId) return
     setForecastLoading(true)
@@ -73,7 +74,7 @@ export default function ForecastPage() {
         setServiceOffline(true)
         toast.error('Forecast service is offline')
       } else {
-        toast.error(err.response?.data?.message || 'Forecast failed')
+        toast.error(err.response?.data?.message || 'Forecast failed. Please try again.')
       }
     } finally {
       setForecastLoading(false)
@@ -81,7 +82,7 @@ export default function ForecastPage() {
   }
 
   const handleMedicineChange = (e) => {
-    const id = e.target.value
+    const id  = e.target.value
     const med = medicines.find(m => m.id === id)
     setSelectedId(id)
     setSelectedName(med?.name || '')
@@ -95,108 +96,110 @@ export default function ForecastPage() {
     if (selectedId) runForecast(selectedId, selectedName, p)
   }
 
-  // ── Build Chart.js data ────────────────────────────────────────────────────
+  // ── Build Chart.js dataset ───────────────────────────────────────────────
   const buildChartData = () => {
     if (!forecast || forecast.insufficient) return null
 
-    const historical = forecast.historical || []
+    const historical  = forecast.historical  || []
     const predictions = forecast.predictions || []
+    if (!historical.length && !predictions.length) return null
 
-    // All labels combined
     const histLabels = historical.map(h => h.date)
     const predLabels = predictions.map(p => p.date)
-    const allLabels = [...histLabels, ...predLabels]
+    const allLabels  = [...histLabels, ...predLabels]
 
-    // Actual quantities (null for future dates)
+    // Actual sales — null for future slots
     const actualData = [
       ...historical.map(h => h.quantity),
-      ...predLabels.map(() => null)
+      ...predLabels.map(() => null),
     ]
 
-    // Predicted (null for historical, then forecast values)
-    // We start the predicted line at the last actual point for continuity
-    const lastActual = historical.length > 0 ? historical[historical.length - 1].quantity : null
-    const predictedData = [
-      ...histLabels.map(() => null),
-      lastActual !== null ? lastActual : null,  // bridge point
-      ...predictions.slice(1).map(p => p.predicted)
-    ]
-    // Correct: predicted array same length as allLabels
+    // Predicted line — bridge from last actual point into forecast
+    const lastActual = historical.length > 0
+      ? historical[historical.length - 1].quantity
+      : null
+
     const predictedLine = [
-      ...histLabels.map((_, i) => i === histLabels.length - 1 ? lastActual : null),
-      ...predictions.map(p => p.predicted)
+      ...histLabels.map((_, i) =>
+        i === histLabels.length - 1 ? lastActual : null
+      ),
+      ...predictions.map(p => p.predicted),
     ]
 
-    // Confidence band (upper)
+    // Confidence band arrays (same length as allLabels)
     const upperData = [
       ...histLabels.map(() => null),
-      ...predictions.map(p => p.upper)
+      ...predictions.map(p => p.upper),
     ]
-    // Confidence band (lower)
     const lowerData = [
       ...histLabels.map(() => null),
-      ...predictions.map(p => p.lower)
+      ...predictions.map(p => p.lower),
     ]
 
     return {
       labels: allLabels,
       datasets: [
-        // Confidence band fill — upper
+        // Dataset 0: upper bound (fill down to dataset 1)
         {
           label: 'Confidence Upper',
           data: upperData,
           borderColor: 'transparent',
-          backgroundColor: isDark ? 'rgba(59,130,246,0.12)' : 'rgba(37,99,235,0.08)',
-          fill: '+1',
+          backgroundColor: isDark
+            ? 'rgba(59,130,246,0.15)'
+            : 'rgba(37,99,235,0.10)',
+          fill: 1,           // fill down to dataset index 1
           pointRadius: 0,
           tension: 0.4,
+          order: 3,
         },
-        // Confidence band fill — lower
+        // Dataset 1: lower bound
         {
           label: 'Confidence Lower',
           data: lowerData,
           borderColor: 'transparent',
-          backgroundColor: isDark ? 'rgba(59,130,246,0.12)' : 'rgba(37,99,235,0.08)',
+          backgroundColor: 'transparent',
           fill: false,
           pointRadius: 0,
           tension: 0.4,
+          order: 3,
         },
-        // Actual sales
+        // Dataset 2: actual historical sales
         {
           label: 'Actual Sales (units)',
           data: actualData,
           borderColor: '#2563eb',
-          backgroundColor: 'rgba(37,99,235,0.15)',
+          backgroundColor: 'rgba(37,99,235,0.08)',
           fill: false,
           tension: 0.3,
           borderWidth: 2.5,
           pointRadius: 3,
+          pointHoverRadius: 5,
           pointBackgroundColor: '#2563eb',
           spanGaps: false,
+          order: 1,
         },
-        // Predicted sales
+        // Dataset 3: predicted sales
         {
           label: 'Predicted Sales (units)',
           data: predictedLine,
           borderColor: '#16a34a',
-          backgroundColor: 'rgba(22,163,74,0.1)',
+          backgroundColor: 'rgba(22,163,74,0.08)',
           fill: false,
           tension: 0.4,
           borderWidth: 2.5,
-          borderDash: [6, 3],
+          borderDash: [6, 4],
           pointRadius: 2,
+          pointHoverRadius: 5,
           pointBackgroundColor: '#16a34a',
           spanGaps: true,
+          order: 2,
         },
-      ]
+      ],
     }
   }
 
   const chartData = buildChartData()
-  const axisOpts = {
-    grid: { color: gridColor },
-    ticks: { color: textColor, font: { size: 11 } }
-  }
+
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
@@ -210,58 +213,58 @@ export default function ForecastPage() {
           font: { size: 12 },
           padding: 16,
           boxWidth: 14,
-          filter: (item) => !item.text.includes('Confidence Upper') && !item.text.includes('Confidence Lower')
-        }
+          filter: item =>
+            !item.text.includes('Confidence Upper') &&
+            !item.text.includes('Confidence Lower'),
+        },
       },
       tooltip: {
+        filter: item =>
+          !item.dataset.label.includes('Confidence'),
         callbacks: {
-          label: (ctx) => {
-            if (ctx.dataset.label.includes('Confidence')) return null
-            return ` ${ctx.dataset.label}: ${ctx.parsed.y !== null ? ctx.parsed.y.toFixed(1) + ' units' : '—'}`
-          }
+          label: ctx =>
+            ctx.parsed.y !== null
+              ? ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)} units`
+              : null,
         },
-        filter: (item) => !item.dataset.label.includes('Confidence')
-      }
+      },
     },
     scales: {
       x: {
-        ...axisOpts,
-        ticks: {
-          ...axisOpts.ticks,
-          maxTicksLimit: 12,
-          maxRotation: 45,
-        }
+        grid:  { color: gridColor },
+        ticks: { color: textColor, font: { size: 11 }, maxTicksLimit: 12, maxRotation: 45 },
       },
       y: {
-        ...axisOpts,
+        grid:       { color: gridColor },
+        ticks:      { color: textColor, font: { size: 11 } },
         beginAtZero: true,
-        title: { display: true, text: 'Units Sold', color: textColor, font: { size: 11 } }
-      }
-    }
+        title: { display: true, text: 'Units Sold', color: textColor, font: { size: 11 } },
+      },
+    },
   }
 
-  // ── Trend icon ─────────────────────────────────────────────────────────────
+  // ── Helpers ───────────────────────────────────────────────────────────────
   const TrendIcon = ({ trend }) => {
-    if (trend === 'increasing') return <TrendingUp size={16} style={{ color: 'var(--color-success)' }} />
-    if (trend === 'decreasing') return <TrendingDown size={16} style={{ color: 'var(--color-danger)' }} />
-    return <Minus size={16} style={{ color: 'var(--color-warning)' }} />
+    if (trend === 'increasing') return <TrendingUp  size={18} style={{ color: 'var(--color-success)' }} />
+    if (trend === 'decreasing') return <TrendingDown size={18} style={{ color: 'var(--color-danger)'  }} />
+    return <Minus size={18} style={{ color: 'var(--color-warning)' }} />
   }
 
-  const trendColor = (trend) => {
-    if (trend === 'increasing') return 'var(--color-success)'
-    if (trend === 'decreasing') return 'var(--color-danger)'
-    return 'var(--color-warning)'
-  }
+  const trendColor = trend =>
+    trend === 'increasing' ? 'var(--color-success)'
+    : trend === 'decreasing' ? 'var(--color-danger)'
+    : 'var(--color-warning)'
 
-  // ── Render ─────────────────────────────────────────────────────────────────
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="animate-fade-in">
-      {/* Page header */}
+
+      {/* Header */}
       <div className="page-header">
         <div className="page-header-row">
           <div>
             <h1>AI Sales Forecast</h1>
-            <p>Prophet time-series prediction for medicine sales</p>
+            <p>Time-series demand prediction for medicines</p>
           </div>
           {selectedId && !forecastLoading && (
             <button
@@ -274,12 +277,12 @@ export default function ForecastPage() {
         </div>
       </div>
 
-      {/* Offline banner */}
+      {/* Offline warning */}
       {serviceOffline && (
         <div className="alert alert-warning" style={{ marginBottom: 'var(--space-5)' }}>
           <AlertTriangle size={16} style={{ flexShrink: 0 }} />
           <div>
-            <strong>Forecast service is offline.</strong> Start it by running:{' '}
+            <strong>Forecast service is offline.</strong> Open a terminal and run:{' '}
             <code style={{ fontSize: 'var(--font-size-xs)', background: 'rgba(0,0,0,0.08)', padding: '2px 6px', borderRadius: 4 }}>
               cd pharmapredict/python_forecast &amp;&amp; python app.py
             </code>
@@ -289,33 +292,35 @@ export default function ForecastPage() {
 
       {/* Controls */}
       <div className="card" style={{ marginBottom: 'var(--space-5)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-          {/* Medicine selector */}
-          <div style={{ flex: '1 1 280px' }}>
-            <label className="form-label" style={{ marginBottom: 6, display: 'block' }}>Select Medicine</label>
-            <div style={{ position: 'relative' }}>
-              <select
-                className="form-control"
-                value={selectedId}
-                onChange={handleMedicineChange}
-                disabled={medicinesLoading || serviceOffline}
-              >
-                <option value="">
-                  {medicinesLoading ? 'Loading medicines…' : '— Choose a medicine —'}
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
+
+          {/* Medicine dropdown */}
+          <div style={{ flex: '1 1 260px' }}>
+            <label className="form-label" style={{ marginBottom: 6, display: 'block' }}>
+              Select Medicine
+            </label>
+            <select
+              className="form-control"
+              value={selectedId}
+              onChange={handleMedicineChange}
+              disabled={medicinesLoading || serviceOffline}
+            >
+              <option value="">
+                {medicinesLoading ? 'Loading medicines…' : '— Choose a medicine —'}
+              </option>
+              {medicines.map(m => (
+                <option key={m.id} value={m.id}>
+                  {m.name}{m.genericName ? ` (${m.genericName})` : ''} — {m.category}
                 </option>
-                {medicines.map(m => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}{m.genericName ? ` (${m.genericName})` : ''} — {m.category}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={14} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: 'var(--text-muted)' }} />
-            </div>
+              ))}
+            </select>
           </div>
 
-          {/* Period selector */}
-          <div style={{ flex: '0 0 160px' }}>
-            <label className="form-label" style={{ marginBottom: 6, display: 'block' }}>Forecast Period</label>
+          {/* Period dropdown */}
+          <div style={{ flex: '0 0 150px' }}>
+            <label className="form-label" style={{ marginBottom: 6, display: 'block' }}>
+              Forecast Period
+            </label>
             <select
               className="form-control"
               value={periods}
@@ -328,16 +333,15 @@ export default function ForecastPage() {
             </select>
           </div>
 
-
         </div>
       </div>
 
-      {/* Loading */}
+      {/* Loading state */}
       {forecastLoading && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 60, gap: 'var(--space-4)' }}>
           <LoadingSpinner />
           <p style={{ color: 'var(--text-muted)', fontSize: 'var(--font-size-sm)' }}>
-            Training Prophet model for <strong>{selectedName}</strong>…
+            Generating forecast for <strong>{selectedName}</strong>…
           </p>
         </div>
       )}
@@ -349,25 +353,34 @@ export default function ForecastPage() {
             <BarChart2 size={24} style={{ color: 'var(--color-warning)' }} />
           </div>
           <h3 style={{ color: 'var(--text-primary)', marginBottom: 'var(--space-2)' }}>Not Enough Data</h3>
-          <p style={{ color: 'var(--text-secondary)', maxWidth: 420, margin: '0 auto var(--space-4)', lineHeight: 1.6, fontSize: 'var(--font-size-sm)' }}>
+          <p style={{ color: 'var(--text-secondary)', maxWidth: 420, margin: '0 auto', lineHeight: 1.6, fontSize: 'var(--font-size-sm)' }}>
             {forecast.message}
           </p>
-          <div style={{ display: 'flex', gap: 'var(--space-6)', justifyContent: 'center', marginTop: 'var(--space-4)' }}>
+          <div style={{ display: 'flex', gap: 'var(--space-8)', justifyContent: 'center', marginTop: 'var(--space-6)' }}>
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 700, color: 'var(--color-warning)' }}>{forecast.dataPoints}</div>
-              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Days Available</div>
+              <div style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 700, color: 'var(--color-warning)' }}>
+                {forecast.dataPoints}
+              </div>
+              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: 4 }}>
+                Days Available
+              </div>
             </div>
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 700, color: 'var(--color-primary)' }}>{forecast.required}</div>
-              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Days Required</div>
+              <div style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 700, color: 'var(--color-primary)' }}>
+                {forecast.required}
+              </div>
+              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: 4 }}>
+                Days Required
+              </div>
             </div>
           </div>
-          {/* Show existing data points if any */}
           {forecast.existing?.length > 0 && (
-            <div style={{ marginTop: 'var(--space-5)', textAlign: 'left', maxWidth: 400, margin: 'var(--space-5) auto 0' }}>
-              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Existing Data</div>
+            <div style={{ marginTop: 'var(--space-5)', textAlign: 'left', maxWidth: 400, margin: 'var(--space-6) auto 0' }}>
+              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Existing Sales Data
+              </div>
               {forecast.existing.map((e, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--border-color)', fontSize: 'var(--font-size-sm)' }}>
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--border-color)', fontSize: 'var(--font-size-sm)' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>{e.date}</span>
                   <span style={{ fontWeight: 600 }}>{e.quantity} units</span>
                 </div>
@@ -377,7 +390,7 @@ export default function ForecastPage() {
         </div>
       )}
 
-      {/* Main forecast output */}
+      {/* Forecast results */}
       {!forecastLoading && forecast && !forecast.insufficient && (
         <>
           {/* Summary cards */}
@@ -390,7 +403,7 @@ export default function ForecastPage() {
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-icon green">
+              <div className="stat-icon" style={{ background: 'var(--color-success-light)', color: 'var(--color-success)', width: 44, height: 44, borderRadius: 'var(--border-radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <TrendIcon trend={forecast.summary.trend} />
               </div>
               <div className="stat-content">
@@ -404,16 +417,14 @@ export default function ForecastPage() {
               <div className="stat-icon cyan"><TrendingUp size={20} /></div>
               <div className="stat-content">
                 <div className="stat-value">{forecast.summary.avgDailyPredicted}</div>
-                <div className="stat-label">Avg Daily Predicted (units)</div>
+                <div className="stat-label">Avg Daily Forecast (units)</div>
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-icon purple" style={{ background: 'var(--color-primary-50)', color: 'var(--color-primary)' }}>
-                <TrendingUp size={20} />
-              </div>
+              <div className="stat-icon blue"><TrendingUp size={20} /></div>
               <div className="stat-content">
                 <div className="stat-value">{forecast.summary.totalPredicted30Days}</div>
-                <div className="stat-label">Total Predicted ({periods} days)</div>
+                <div className="stat-label">Total Forecast ({periods} days)</div>
               </div>
             </div>
           </div>
@@ -426,26 +437,24 @@ export default function ForecastPage() {
                   Sales Forecast — {forecast.medicine.name}
                 </div>
                 <div className="chart-card-subtitle">
-                  {forecast.historical.length} days historical · {forecast.predictions.length} days predicted · 80% confidence interval shown
+                  {forecast.historical.length} days of history · {forecast.predictions.length} days predicted · 80% confidence band
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <span className="badge badge-primary">Prophet AI</span>
-              </div>
+              <span className="badge badge-primary">AI Forecast</span>
             </div>
             <div style={{ position: 'relative', height: 320 }}>
               {chartData && <Line data={chartData} options={chartOptions} />}
             </div>
           </div>
 
-          {/* Daily forecast table */}
+          {/* Daily table */}
           <div className="table-container">
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-color)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
               <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: 'var(--font-size-md)' }}>
                 Daily Forecast — Next {periods} Days
               </span>
               <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)' }}>
-                Trained on data up to {forecast.summary.trainedOn}
+                Model trained on data up to {forecast.summary.trainedOn}
               </span>
             </div>
             <div className="table-scroll-wrapper">
@@ -463,27 +472,26 @@ export default function ForecastPage() {
                 <tbody>
                   {forecast.predictions.map((p, i) => (
                     <tr key={p.date}>
-                      <td style={{ color: 'var(--text-muted)' }}>{i + 1}</td>
+                      <td style={{ color: 'var(--text-muted)', fontSize: 'var(--font-size-xs)' }}>{i + 1}</td>
                       <td style={{ fontWeight: 500 }}>{p.date}</td>
                       <td>
-                        <span style={{ fontWeight: 700, color: 'var(--color-primary)' }}>{p.predicted}</span>
+                        <span style={{ fontWeight: 700, color: 'var(--color-primary)', fontSize: 'var(--font-size-md)' }}>
+                          {p.predicted}
+                        </span>
                       </td>
                       <td style={{ color: 'var(--text-muted)' }}>{p.lower}</td>
                       <td style={{ color: 'var(--text-muted)' }}>{p.upper}</td>
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <div style={{
-                            height: 6, flex: 1, maxWidth: 80,
-                            background: 'var(--bg-tertiary)', borderRadius: 4, overflow: 'hidden'
-                          }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ height: 6, flex: 1, maxWidth: 80, background: 'var(--bg-tertiary)', borderRadius: 4, overflow: 'hidden' }}>
                             <div style={{
                               height: '100%',
-                              width: `${Math.min(100, ((p.predicted / (p.upper || 1)) * 100))}%`,
+                              width: `${Math.min(100, (p.predicted / (p.upper || 1)) * 100)}%`,
                               background: 'var(--color-primary)',
-                              borderRadius: 4
+                              borderRadius: 4,
                             }} />
                           </div>
-                          <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)' }}>
+                          <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                             ±{(p.upper - p.lower).toFixed(1)}
                           </span>
                         </div>
@@ -494,24 +502,27 @@ export default function ForecastPage() {
               </table>
             </div>
             <div style={{ padding: '10px 20px', borderTop: '1px solid var(--border-color)', fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)' }}>
-              Forecasts are probabilistic estimates. Actual sales may vary based on demand, stock, and market conditions.
+              Forecasts are estimates. Actual sales may vary based on stock availability, demand, and external factors.
             </div>
           </div>
         </>
       )}
 
-      {/* Empty state — nothing selected yet */}
+      {/* Empty state */}
       {!forecastLoading && !forecast && !serviceOffline && (
         <div className="card" style={{ textAlign: 'center', padding: 64 }}>
           <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--color-primary-50)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto var(--space-5)' }}>
             <TrendingUp size={28} style={{ color: 'var(--color-primary)' }} />
           </div>
-          <h3 style={{ color: 'var(--text-primary)', marginBottom: 'var(--space-2)' }}>Select a Medicine to Forecast</h3>
+          <h3 style={{ color: 'var(--text-primary)', marginBottom: 'var(--space-2)' }}>
+            Select a Medicine to Forecast
+          </h3>
           <p style={{ color: 'var(--text-secondary)', maxWidth: 380, margin: '0 auto', lineHeight: 1.6, fontSize: 'var(--font-size-sm)' }}>
-            Choose a medicine from the dropdown above to see its historical sales data and AI-powered demand forecast for the next {periods} days.
+            Choose a medicine from the dropdown above to see its historical sales and predicted demand for the next {periods} days.
           </p>
         </div>
       )}
+
     </div>
   )
 }
