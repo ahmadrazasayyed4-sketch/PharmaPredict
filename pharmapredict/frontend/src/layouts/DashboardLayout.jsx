@@ -15,10 +15,21 @@ export default function DashboardLayout() {
       .catch(() => {})
   }, [])
 
+  // On mobile: toggle the slide-in drawer
+  // On desktop: toggle collapsed/expanded
+  const handleMenuToggle = () => {
+    const isMobile = window.innerWidth <= 768
+    if (isMobile) {
+      setMobileOpen(o => !o)
+    } else {
+      setCollapsed(c => !c)
+    }
+  }
+
   return (
     <div className="dashboard-layout">
       <DashboardNavbar
-        onMenuToggle={() => setMobileOpen(o => !o)}
+        onMenuToggle={handleMenuToggle}
         alertCount={alertCount}
       />
       <Sidebar
