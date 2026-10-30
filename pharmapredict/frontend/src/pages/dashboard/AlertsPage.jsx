@@ -256,7 +256,18 @@ export default function AlertsPage() {
                           </span>
                         </td>
                         <td style={{ color: 'var(--text-muted)', fontSize: 'var(--font-size-xs)' }}>
-                          {new Date(alert.createdAt).toLocaleDateString()}
+                          {/* For expiry alerts show medicine expiry date, for stock alerts show alert creation date */}
+                          {(alert.type === 'expired' || alert.type === 'expiry_soon') && med?.expiryDate
+                            ? <div>
+                                <div style={{ color: alert.type === 'expired' ? 'var(--color-danger)' : 'var(--color-warning)', fontWeight: 600 }}>
+                                  Expires: {new Date(med.expiryDate).toLocaleDateString()}
+                                </div>
+                                <div style={{ color: 'var(--text-muted)', marginTop: 2 }}>
+                                  Alert: {new Date(alert.createdAt).toLocaleDateString()}
+                                </div>
+                              </div>
+                            : new Date(alert.createdAt).toLocaleDateString()
+                          }
                         </td>
                         <td>
                           <div className="table-actions">
