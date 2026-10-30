@@ -5,7 +5,7 @@ const { checkAndGenerateAlerts } = require('../services/inventoryService')
 exports.getAll = async (req, res) => {
   try {
     const { page = 1, limit = 10, search, dateFrom, dateTo } = req.query
-    const query = {}
+    const query = { isForecastData: { $ne: true } }  // never show forecast seeds
     if (search) {
       query.$or = [
         { invoiceNumber: { $regex: search, $options: 'i' } },

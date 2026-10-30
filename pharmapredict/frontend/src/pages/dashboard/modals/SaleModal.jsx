@@ -11,6 +11,7 @@ export default function SaleModal({ onClose, onSaved }) {
   const [items, setItems] = useState([{ ...EMPTY_ITEM }])
   const [customer, setCustomer] = useState({ name: '', phone: '', email: '' })
   const [paymentStatus, setPaymentStatus] = useState('Paid')
+  const [saleDate, setSaleDate] = useState(() => new Date().toISOString().split('T')[0])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -109,6 +110,16 @@ export default function SaleModal({ onClose, onSaved }) {
                   <select className="form-control" value={paymentStatus} onChange={e => setPaymentStatus(e.target.value)}>
                     {['Paid','Pending','Partial'].map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Sale Date</label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    value={saleDate}
+                    onChange={e => setSaleDate(e.target.value)}
+                    max={new Date().toISOString().split('T')[0]}
+                  />
                 </div>
               </div>
             </div>

@@ -18,6 +18,7 @@ const saleSchema = new mongoose.Schema({
   totalAmount: { type: Number, required: true },
   paymentStatus: { type: String, enum: ['Paid', 'Pending', 'Partial'], default: 'Paid' },
   date: { type: Date, default: Date.now },
+  isForecastData: { type: Boolean, default: false }, // hides from Sales page
 }, { timestamps: true })
 
 // Auto-generate invoice number
