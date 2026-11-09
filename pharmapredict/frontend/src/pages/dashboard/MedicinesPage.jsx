@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { Plus, Search, Eye, Edit2, Trash2, RefreshCw } from 'lucide-react'
+import { Plus, Search, Eye, Edit2, Trash2, RefreshCw, CheckSquare, Square, Layers } from 'lucide-react'
 import { medicineService, supplierService } from '../../services/api'
 import { useToast } from '../../context/ToastContext'
 import StatusBadge from '../../components/StatusBadge'
@@ -7,6 +7,7 @@ import Pagination from '../../components/Pagination'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import EmptyState from '../../components/EmptyState'
+import { SkeletonTable } from '../../components/Skeleton'
 import MedicineModal from './modals/MedicineModal'
 import ViewMedicineModal from './modals/ViewMedicineModal'
 import StockUpdateModal from './modals/StockUpdateModal'
@@ -40,6 +41,9 @@ export default function MedicinesPage() {
   const [stockMedicine, setStockMedicine] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [selected, setSelected] = useState([])   // bulk selection
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+  const [showBulkConfirm, setShowBulkConfirm] = useState(false)
 
   const fetchMedicines = useCallback(async () => {
     setLoading(true)
@@ -60,14 +64,36 @@ export default function MedicinesPage() {
   const handleDelete = async () => {
     if (!deleteTarget) return
     setDeleting(true)
+    const deleted = deleteTarget
     try {
-      await medicineService.remove(deleteTarget._id)
-      toast.success('Medicine deleted')
+      await medicineService.remove(deleted._id)
+      toast.success('Medicine deleted', {
+        undoLabel: 'Undo',
+        onUndo: () => fetchMedicines(),
+      })
       setDeleteTarget(null)
       fetchMedicines()
     } catch { toast.error('Failed to delete medicine') }
     finally { setDeleting(false) }
   }
+
+  const handleBulkDelete = async () => {
+    setBulkDeleting(true)
+    try {
+      await Promise.all(selected.map(id => medicineService.remove(id)))
+      toast.success(`${selected.length} medicine(s) deleted`, {
+        undoLabel: 'Undo',
+        onUndo: () => fetchMedicines(),
+      })
+      setSelected([])
+      setShowBulkConfirm(false)
+      fetchMedicines()
+    } catch { toast.error('Bulk delete failed') }
+    finally { setBulkDeleting(false) }
+  }
+
+  const toggleSelect  = (id) => setSelected(p => p.includes(id) ? p.filter(i => i !== id) : [...p, id])
+  const toggleAll     = ()  => setSelected(p => p.length === medicines.length ? [] : medicines.map(m => m._id))
 
   const categories = [...new Set(medicines.map(m => m.category).filter(Boolean))]
 
@@ -106,9 +132,22 @@ export default function MedicinesPage() {
           <button className="btn btn-secondary btn-sm" onClick={fetchMedicines}><RefreshCw size={14} /></button>
         </div>
 
+        {/* Bulk action bar */}
+        {selected.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px', background: 'var(--color-primary-50)', borderBottom: '1px solid var(--border-color)' }}>
+            <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--color-primary)' }}>
+              <Layers size={14} style={{ marginRight: 6 }} />{selected.length} selected
+            </span>
+            <button className="btn btn-danger btn-sm" onClick={() => setShowBulkConfirm(true)}>
+              <Trash2 size={13} /> Delete Selected
+            </button>
+            <button className="btn btn-secondary btn-sm" onClick={() => setSelected([])}>Clear</button>
+          </div>
+        )}
+
         <div className="table-scroll-wrapper">
           {loading ? (
-            <div style={{ padding: 40, display: 'flex', justifyContent: 'center' }}><LoadingSpinner /></div>
+            <SkeletonTable rows={8} cols={11} />
           ) : medicines.length === 0 ? (
             <EmptyState title="No medicines found" description="Add your first medicine to get started."
               action={<button className="btn btn-primary btn-sm" onClick={() => setAddModalOpen(true)}><Plus size={14} /> Add Medicine</button>} />
@@ -116,6 +155,12 @@ export default function MedicinesPage() {
             <table>
               <thead>
                 <tr>
+                  <th style={{ width: 36 }}>
+                    <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}
+                      onClick={toggleAll} title="Select all">
+                      {selected.length === medicines.length ? <CheckSquare size={16} color="var(--color-primary)" /> : <Square size={16} />}
+                    </button>
+                  </th>
                   <th>Medicine Name</th>
                   <th>Category</th>
                   <th>Batch No.</th>
@@ -131,7 +176,13 @@ export default function MedicinesPage() {
               </thead>
               <tbody>
                 {medicines.map(med => (
-                  <tr key={med._id}>
+                  <tr key={med._id} style={{ background: selected.includes(med._id) ? 'var(--color-primary-50)' : '' }}>
+                    <td>
+                      <button style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}
+                        onClick={() => toggleSelect(med._id)}>
+                        {selected.includes(med._id) ? <CheckSquare size={16} color="var(--color-primary)" /> : <Square size={16} />}
+                      </button>
+                    </td>
                     <td>
                       <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{med.name}</div>
                       <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)', marginTop: 2 }}>{med.genericName}</div>
@@ -194,6 +245,11 @@ export default function MedicinesPage() {
       <ConfirmDialog isOpen={!!deleteTarget} title="Delete Medicine"
         message={`Delete "${deleteTarget?.name}"? This cannot be undone.`}
         onConfirm={handleDelete} onCancel={() => setDeleteTarget(null)} confirmText="Delete" loading={deleting} />
+
+      <ConfirmDialog isOpen={showBulkConfirm} title="Bulk Delete"
+        message={`Delete ${selected.length} selected medicine(s)? This cannot be undone.`}
+        onConfirm={handleBulkDelete} onCancel={() => setShowBulkConfirm(false)}
+        confirmText={`Delete ${selected.length}`} loading={bulkDeleting} />
     </div>
   )
 }

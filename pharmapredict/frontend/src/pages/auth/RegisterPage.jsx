@@ -30,6 +30,9 @@ export default function RegisterPage() {
     if (!form.phone.trim()) err.phone = 'Phone is required'
     if (!form.password) err.password = 'Password is required'
     else if (form.password.length < 8) err.password = 'Password must be at least 8 characters'
+    else if (!/[A-Z]/.test(form.password)) err.password = 'Password must contain at least 1 uppercase letter'
+    else if (!/\d/.test(form.password)) err.password = 'Password must contain at least 1 number'
+    else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(form.password)) err.password = 'Password must contain at least 1 special character'
     if (form.password !== form.confirmPassword) err.confirmPassword = 'Passwords do not match'
     return err
   }

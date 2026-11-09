@@ -5,21 +5,33 @@ const ToastContext = createContext(null)
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
 
-  const addToast = useCallback((message, type = 'info', duration = 3500) => {
-    const id = Date.now()
-    setToasts(prev => [...prev, { id, message, type }])
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), duration)
-  }, [])
-
   const removeToast = useCallback((id) => {
     setToasts(prev => prev.filter(t => t.id !== id))
   }, [])
 
+  /**
+   * addToast(message, type, options)
+   * options.duration — ms before auto-dismiss (default 3500)
+   * options.undoLabel — if set, shows an Undo button
+   * options.onUndo — callback when Undo clicked
+   */
+  const addToast = useCallback((message, type = 'info', options = {}) => {
+    const { duration = 3500, undoLabel, onUndo } = options
+    const id = Date.now()
+
+    let timer = setTimeout(() => removeToast(id), duration)
+
+    setToasts(prev => [...prev, {
+      id, message, type, undoLabel, onUndo,
+      cancel: () => { clearTimeout(timer); removeToast(id) },
+    }])
+  }, [removeToast])
+
   const toast = {
-    success: (msg) => addToast(msg, 'success'),
-    error: (msg) => addToast(msg, 'error'),
-    warning: (msg) => addToast(msg, 'warning'),
-    info: (msg) => addToast(msg, 'info'),
+    success:  (msg, opts)  => addToast(msg, 'success', opts),
+    error:    (msg, opts)  => addToast(msg, 'error',   opts),
+    warning:  (msg, opts)  => addToast(msg, 'warning', opts),
+    info:     (msg, opts)  => addToast(msg, 'info',    opts),
   }
 
   return (
@@ -37,6 +49,15 @@ function ToastContainer({ toasts, onRemove }) {
       {toasts.map(t => (
         <div key={t.id} className={`toast toast-${t.type}`}>
           <span style={{ flex: 1 }}>{t.message}</span>
+          {t.undoLabel && t.onUndo && (
+            <button
+              className="toast-dismiss"
+              style={{ fontWeight: 700, textDecoration: 'underline', marginRight: 4 }}
+              onClick={() => { t.onUndo(); t.cancel() }}
+            >
+              {t.undoLabel}
+            </button>
+          )}
           <button className="toast-dismiss" onClick={() => onRemove(t.id)}>✕</button>
         </div>
       ))}

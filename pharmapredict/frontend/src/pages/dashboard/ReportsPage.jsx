@@ -17,6 +17,7 @@ export default function ReportsPage() {
   const toast = useToast()
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState({})
   const [reportData, setReportData] = useState({})
 
@@ -34,22 +35,66 @@ export default function ReportsPage() {
   }
 
   const exportCSV = (report) => {
-    const data = reportData[report.id]
+    const data = getFilteredData(report.id)
     if (!data || !data.length) { toast.warning('Generate the report first'); return }
     const keys = Object.keys(data[0])
     const csv = [keys.join(','), ...data.map(row => keys.map(k => `"${row[k] ?? ''}"`).join(','))].join('\n')
     const blob = new Blob([csv], { type: 'text/csv' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${report.id}-report-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    const url  = URL.createObjectURL(blob)
+    const a    = document.createElement('a')
+    a.href = url; a.download = `${report.id}-report-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click(); URL.revokeObjectURL(url)
     toast.success('CSV exported')
   }
 
-  const exportPDF = (report) => {
-    toast.info('PDF export requires a PDF library — connect to backend for full support')
+  const exportPDF = async (report) => {
+    const data = getFilteredData(report.id)
+    if (!data || !data.length) { toast.warning('Generate the report first'); return }
+    try {
+      const { jsPDF } = await import('jspdf')
+      const doc  = new jsPDF({ orientation: 'landscape' })
+      const keys = Object.keys(data[0]).slice(0, 8)
+      const ts   = new Date().toLocaleDateString()
+
+      // Title
+      doc.setFontSize(16); doc.setFont('helvetica', 'bold')
+      doc.text(`PharmaPredict — ${report.title}`, 14, 16)
+      doc.setFontSize(9); doc.setFont('helvetica', 'normal')
+      doc.text(`Generated: ${ts}  |  Records: ${data.length}`, 14, 23)
+
+      // Header row
+      const colW = Math.floor((doc.internal.pageSize.width - 28) / keys.length)
+      let y = 32
+      doc.setFillColor(37, 99, 235); doc.setTextColor(255, 255, 255)
+      doc.rect(14, y - 5, doc.internal.pageSize.width - 28, 8, 'F')
+      doc.setFontSize(8); doc.setFont('helvetica', 'bold')
+      keys.forEach((k, i) => doc.text(String(k).substring(0, 18), 14 + i * colW, y))
+
+      // Data rows
+      doc.setTextColor(0, 0, 0); doc.setFont('helvetica', 'normal')
+      data.slice(0, 60).forEach((row, ri) => {
+        y += 7
+        if (y > doc.internal.pageSize.height - 20) { doc.addPage(); y = 20 }
+        if (ri % 2 === 0) { doc.setFillColor(245, 247, 250); doc.rect(14, y - 5, doc.internal.pageSize.width - 28, 6, 'F') }
+        keys.forEach((k, i) => doc.text(String(row[k] ?? '').substring(0, 20), 14 + i * colW, y))
+      })
+
+      doc.save(`${report.id}-report-${ts.replace(/\//g, '-')}.pdf`)
+      toast.success('PDF exported')
+    } catch (e) {
+      toast.error('PDF export failed: ' + e.message)
+    }
+  }
+
+  // Filter report data by search query
+  const getFilteredData = (id) => {
+    const data = reportData[id]
+    if (!data) return null
+    if (!search.trim()) return data
+    const q = search.toLowerCase()
+    return data.filter(row =>
+      Object.values(row).some(v => String(v ?? '').toLowerCase().includes(q))
+    )
   }
 
   return (
@@ -72,7 +117,12 @@ export default function ReportsPage() {
             <label style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>To:</label>
             <input type="date" className="filter-select" value={dateTo} onChange={e => setDateTo(e.target.value)} />
           </div>
-          <button className="btn btn-secondary btn-sm" onClick={() => { setDateFrom(''); setDateTo('') }}>Clear</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => { setDateFrom(''); setDateTo(''); setSearch('') }}>Clear</button>
+          {/* Search filter */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <label style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Search:</label>
+            <input className="filter-select" placeholder="Filter results…" value={search} onChange={e => setSearch(e.target.value)} style={{ width: 180 }} />
+          </div>
         </div>
       </div>
 
@@ -116,9 +166,10 @@ export default function ReportsPage() {
 
       {/* Preview */}
       {Object.entries(reportData).map(([id, data]) => {
-        if (!data || !data.length) return null
+        const filtered = getFilteredData(id)
+        if (!filtered || !filtered.length) return null
         const report = REPORTS.find(r => r.id === id)
-        const keys = Object.keys(data[0]).slice(0, 6)
+        const keys   = Object.keys(filtered[0]).slice(0, 6)
         return (
           <div key={id} className="table-container" style={{ marginTop: 20 }}>
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-color)', fontWeight: 600 }}>
@@ -130,7 +181,7 @@ export default function ReportsPage() {
                   <tr>{keys.map(k => <th key={k}>{k}</th>)}</tr>
                 </thead>
                 <tbody>
-                  {data.slice(0, 10).map((row, i) => (
+                  {filtered.slice(0, 10).map((row, i) => (
                     <tr key={i}>
                       {keys.map(k => <td key={k} style={{ color: 'var(--text-secondary)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>{String(row[k] ?? '—')}</td>)}
                     </tr>
@@ -138,9 +189,9 @@ export default function ReportsPage() {
                 </tbody>
               </table>
             </div>
-            {data.length > 10 && (
+            {filtered.length > 10 && (
               <div style={{ padding: '12px 20px', color: 'var(--text-muted)', fontSize: 'var(--font-size-sm)' }}>
-                Showing first 10 of {data.length} records. Export for full data.
+                Showing first 10 of {filtered.length} records. Export for full data.
               </div>
             )}
           </div>

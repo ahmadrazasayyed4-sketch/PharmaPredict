@@ -1,5 +1,6 @@
 const Medicine = require('../models/Medicine')
-const Alert = require('../models/Alert')
+const Alert    = require('../models/Alert')
+const { notifyAlert } = require('./notificationService')
 
 /**
  * Check all medicines and generate/update alerts for:
@@ -42,6 +43,11 @@ const checkAndGenerateAlerts = async () => {
 }
 
 const upsertAlert = async (type, medicineId, message) => {
+  const existing = await Alert.findOne({ type, medicine: medicineId })
+  // Only notify on newly created alerts (not updates to existing ones)
+  if (!existing) {
+    notifyAlert(type, medicineId.toString(), message).catch(() => {})
+  }
   await Alert.findOneAndUpdate(
     { type, medicine: medicineId },
     { type, medicine: medicineId, message, status: 'unread' },

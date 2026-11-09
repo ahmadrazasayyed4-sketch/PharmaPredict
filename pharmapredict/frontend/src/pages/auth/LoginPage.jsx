@@ -115,6 +115,12 @@ export default function LoginPage() {
             </button>
           </form>
 
+          <div style={{ textAlign: 'right', marginTop: 8 }}>
+            <Link to="/forgot-password" style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-primary)' }}>
+              Forgot password?
+            </Link>
+          </div>
+
           <div className="auth-footer">
             Don't have an account?{' '}
             <Link to="/register" style={{ fontWeight: 600 }}>Create one</Link>

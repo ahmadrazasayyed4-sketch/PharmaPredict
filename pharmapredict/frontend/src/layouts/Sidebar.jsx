@@ -2,24 +2,30 @@ import React from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, Pill, Package, Truck, ShoppingCart,
-  ShoppingBag, Bell, FileText, Settings, ChevronLeft, ChevronRight, TrendingUp
+  ShoppingBag, Bell, FileText, Settings, ChevronLeft, ChevronRight,
+  TrendingUp, Users, UserCheck, ShoppingBag as POS
 } from 'lucide-react'
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/dashboard/medicines', label: 'Medicines', icon: Pill },
-  { to: '/dashboard/inventory', label: 'Inventory', icon: Package },
-  { to: '/dashboard/suppliers', label: 'Suppliers', icon: Truck },
-  { to: '/dashboard/sales', label: 'Sales', icon: ShoppingCart },
-  { to: '/dashboard/purchases', label: 'Purchases', icon: ShoppingBag },
-  { to: '/dashboard/alerts', label: 'Alerts', icon: Bell, badge: true },
-  { to: '/dashboard/reports', label: 'Reports', icon: FileText },
-  { to: '/dashboard/forecast', label: 'AI Forecast', icon: TrendingUp },
-  { to: '/dashboard/settings', label: 'Settings', icon: Settings },
+  { to: '/dashboard',            label: 'Dashboard',  icon: LayoutDashboard, end: true },
+  { to: '/dashboard/medicines',  label: 'Medicines',  icon: Pill },
+  { to: '/dashboard/inventory',  label: 'Inventory',  icon: Package },
+  { to: '/dashboard/suppliers',  label: 'Suppliers',  icon: Truck },
+  { to: '/dashboard/customers',  label: 'Customers',  icon: UserCheck },
+  { to: '/dashboard/pos',        label: 'POS',        icon: ShoppingCart },
+  { to: '/dashboard/sales',      label: 'Sales',      icon: ShoppingBag },
+  { to: '/dashboard/purchases',  label: 'Purchases',  icon: ShoppingBag },
+  { to: '/dashboard/alerts',     label: 'Alerts',     icon: Bell, badge: true },
+  { to: '/dashboard/reports',    label: 'Reports',    icon: FileText },
+  { to: '/dashboard/forecast',   label: 'AI Forecast',icon: TrendingUp },
+  { to: '/dashboard/users',      label: 'Users',      icon: Users, adminOnly: true },
+  { to: '/dashboard/settings',   label: 'Settings',   icon: Settings },
 ]
 
-export default function Sidebar({ collapsed, hidden, onToggle, mobileOpen, onMobileClose, alertCount = 0 }) {
+export default function Sidebar({ collapsed, hidden, onToggle, mobileOpen, onMobileClose, alertCount = 0, userRole }) {
   const location = useLocation()
+
+  const visibleItems = NAV_ITEMS.filter(item => !item.adminOnly || userRole === 'admin')
 
   return (
     <>
@@ -30,7 +36,7 @@ export default function Sidebar({ collapsed, hidden, onToggle, mobileOpen, onMob
         <nav className="sidebar-nav">
           <div className="sidebar-section">
             <div className="sidebar-section-label">Navigation</div>
-            {NAV_ITEMS.map(item => {
+            {visibleItems.map(item => {
               const Icon = item.icon
               const isActive = item.end
                 ? location.pathname === item.to

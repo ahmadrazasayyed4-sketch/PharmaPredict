@@ -12,8 +12,9 @@ const medicineSchema = new mongoose.Schema({
   sellingPrice: { type: Number, required: true, min: 0 },
   manufacturingDate: { type: Date },
   expiryDate: { type: Date, required: true },
-  supplier: { type: mongoose.Schema.Types.ObjectId, ref: 'Supplier' },
+  supplier:    { type: mongoose.Schema.Types.ObjectId, ref: 'Supplier' },
   description: { type: String, trim: true },
+  imageUrl:    { type: String }, // relative path served under /uploads/medicines/
 }, { timestamps: true })
 
 // Indexes for search performance
