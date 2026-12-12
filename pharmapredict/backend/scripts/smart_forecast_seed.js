@@ -52,7 +52,7 @@ mongoose.connect(process.env.MONGO_URI).then(async () => {
 
   const defaultProfile = { base: [4,6,7,7,6,5,4], trend: 'stable' }
 
-  const today = new Date('2026-10-31')
+  const today = new Date()
   const salesDocs = []
 
   for (const med of medicines) {
@@ -60,13 +60,13 @@ mongoose.connect(process.env.MONGO_URI).then(async () => {
     const isStable = STABLE[med.name]
     const profile = isIncreasing || isStable || defaultProfile
 
-    for (let i = 90; i >= 31; i--) {
+    for (let i = 60; i >= 1; i--) {
       const date = new Date(today)
       date.setDate(today.getDate() - i)
       const dow = date.getDay()
 
       // Week number from start (0 = oldest week)
-      const weekNum = Math.floor((90 - i) / 7)
+      const weekNum = Math.floor((60 - i) / 7)
 
       let qty
       if (isIncreasing) {

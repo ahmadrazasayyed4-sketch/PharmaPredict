@@ -234,6 +234,6 @@ def predict(medicine_id):
 
 
 if __name__ == '__main__':
-    port = int(os.environ.get('FORECAST_PORT', 5001))
+    port = int(os.environ.get('PORT', os.environ.get('FORECAST_PORT', 5001)))
     logger.info(f'Starting Forecast service on port {port}')
     app.run(host='0.0.0.0', port=port, debug=False)
